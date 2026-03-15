@@ -18,9 +18,10 @@ class Course(models.Model):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, unique=True)
     instructor = models.ManyToManyField(
-        "Instructor", on_delete=models.CASCADE, related_name="courses"
+        "Instructor", blank=True, related_name="courses"
     )
-    sessions_per_week = models.PositiveIntegerField(default=1)
+    lab_sessions_per_week = models.PositiveIntegerField(default=1)
+    lecture_sessions_per_week = models.PositiveIntegerField(default=1)
 
     def __str__(self):
         return f"{self.code} - {self.name}"
@@ -28,11 +29,12 @@ class Course(models.Model):
 
 class Day(models.Model):
     class DayOfWeek(models.TextChoices):
+        SUTERDAY = "Saturday", "Saturday"
+        SUNDAY = "Sunday", "Sunday"
         MONDAY = "Monday", "Monday"
         TUESDAY = "Tuesday", "Tuesday"
         WEDNESDAY = "Wednesday", "Wednesday"
         THURSDAY = "Thursday", "Thursday"
-        FRIDAY = "Friday", "Friday"
 
     name = models.CharField(max_length=20, choices=DayOfWeek.choices, unique=True)
 
