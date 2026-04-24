@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <div style="max-width: 780px; padding: 8px 0;">
+    <h1>Generate Schedule</h1>
+    <p style="line-height: 1.6;">
+      This runs the timetable generator using the data you entered in the admin panel.
+      The solver creates lecture rows, creates lab rows, then assigns instructors, rooms, and time slots.
+    </p>
+
+    <div style="margin: 18px 0; padding: 16px 18px; border: 1px solid #d7e2ea; border-radius: 12px; background: #f7fbfd;">
+      <h2 style="margin: 0 0 10px; font-size: 18px;">Before You Run It</h2>
+      <ul style="margin: 0; padding-left: 20px; line-height: 1.7;">
+        <li>Make sure each level has a department.</li>
+        <li>Make sure courses have the correct department and optional year.</li>
+        <li>Make sure courses have instructors assigned.</li>
+        <li>Make sure you created lecture halls, laboratories, days, and time slots.</li>
+      </ul>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div style="margin: 16px 0;">
+        <label>
+          <input type="checkbox" name="rebuild">
+          Delete existing schedule rows first and rebuild everything
+        </label>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <button type="submit" class="default">Generate</button>
+        <a href="{% url 'admin:zoolgen_schedule_changelist' %}" class="button">Back</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

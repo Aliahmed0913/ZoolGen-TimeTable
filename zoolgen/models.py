@@ -14,11 +14,33 @@ class Instructor(models.Model):
         return f"{self.title} {self.full_name}"
 
 
+class Department(models.Model):
+    class DepartmentName(models.TextChoices):
+        SCIENCE = "Science", "Science"
+        ARTS = "Arts", "Arts"
+        COMMERCE = "Commerce", "Commerce"
+        ENGINEERING = "Engineering", "Engineering"
+        MEDICINE = "Medicine", "Medicine"
+
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
 class Course(models.Model):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, unique=True)
     instructor = models.ManyToManyField(
         "Instructor", blank=True, related_name="courses"
+    )
+    year = models.PositiveIntegerField(null=True, blank=True)
+    department = models.ForeignKey(
+        "Department",
+        on_delete=models.CASCADE,
+        related_name="courses",
+        null=True,
+        blank=True,
     )
     lab_sessions_per_week = models.PositiveIntegerField(default=1)
     lecture_sessions_per_week = models.PositiveIntegerField(default=1)
@@ -43,12 +65,20 @@ class Day(models.Model):
 
 
 class Room(models.Model):
+    class RoomType(models.TextChoices):
+        LECTURE_HALL = "Lecture_Hall", "Lecture Hall"
+        LABORATORY = "Laboratory", "Laboratory"
+
     name = models.CharField(max_length=100, unique=True)
     floor = models.PositiveIntegerField()
     capacity = models.PositiveIntegerField()
+    room_type = models.CharField(
+        max_length=20,
+        choices=RoomType.choices,
+    )
 
     def __str__(self):
-        return f"{self.name} (Floor {self.floor}, Capacity {self.capacity})"
+        return f"{self.name} (Floor {self.floor}, Capacity {self.capacity}, Type {self.room_type})"
 
 
 class TimeSlot(models.Model):
@@ -72,7 +102,13 @@ class Level(models.Model):
     year = models.PositiveIntegerField()
     section = models.CharField(max_length=10)
     students = models.PositiveIntegerField()
-    courses = models.ManyToManyField("Course", blank=True, related_name="levels")
+    department = models.ForeignKey(
+        "Department",
+        on_delete=models.CASCADE,
+        related_name="levels",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         constraints = [
@@ -86,16 +122,38 @@ class Level(models.Model):
 
 
 class Schedule(models.Model):
-    # One scheduled class for one student group.
+    # One scheduled class for per student section.
+    class TypeOfSession(models.TextChoices):
+        LECTURE = "Lecture", "Lecture"
+        LAB = "Lab", "Lab"
+
+    session_type = models.CharField(max_length=10, choices=TypeOfSession.choices)
     course = models.ForeignKey(
         "Course", on_delete=models.CASCADE, related_name="schedules"
     )
-    level = models.ForeignKey(
-        "Level", on_delete=models.CASCADE, related_name="schedules"
+    level = models.ManyToManyField(
+        "Level",
+        related_name="schedules",
+        blank=True,
     )
-    room = models.ForeignKey("Room", on_delete=models.CASCADE, related_name="schedules")
+    room = models.ForeignKey(
+        "Room",
+        on_delete=models.CASCADE,
+        related_name="schedules",
+        blank=True,
+        null=True,
+    )
     time_slot = models.ForeignKey(
-        "TimeSlot", on_delete=models.CASCADE, related_name="schedules"
+        "TimeSlot",
+        on_delete=models.CASCADE,
+        related_name="schedules",
+        blank=True,
+        null=True,
+    )
+    instructor = models.ManyToManyField(
+        "Instructor",
+        related_name="schedules",
+        blank=True,
     )
 
     class Meta:
@@ -104,12 +162,8 @@ class Schedule(models.Model):
                 fields=["room", "time_slot"], name="unique_room_per_time_slot"
             ),
             models.UniqueConstraint(
-                fields=["level", "time_slot"],
-                name="unique_level_per_time_slot",
-            ),
-            models.UniqueConstraint(
-                fields=["course", "level", "time_slot"],
-                name="unique_course_level_time_slot",
+                fields=["room", "time_slot", "course"],
+                name="unique_room_per_time_slot_and_course",
             ),
         ]
 
